@@ -21,12 +21,12 @@ services:
 
   # Only starts with: docker compose --profile splunk up -d
   splunk:
-    image: splunk/splunk:latest
+    image: splunk/splunk:9.2
     profiles: ["splunk"]
     environment:
       SPLUNK_GENERAL_TERMS: "--accept-sgt-current-at-splunk-com"
       SPLUNK_START_ARGS: "--accept-license"
-      SPLUNK_PASSWORD: "ChangeMe-Lab123"
+      SPLUNK_PASSWORD: "${SPLUNK_PASSWORD}"
     ports:
       - "127.0.0.1:8001:8000"
     volumes:

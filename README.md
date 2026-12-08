@@ -25,8 +25,27 @@ No exploit code is used. Everything runs in Docker on localhost.
 index=main source="/logs/*" ((method=POST (req_len>1000000 OR status=413)) OR "Allowed memory size")
 | eval signal=if(searchmatch("Allowed memory size"), "php_out_of_memory", "oversized_post")
 | stats count by signal
-Status: the search is written and the two log signals were checked by hand in the lab. It has not been run in Splunk against this lab yet.
 ```
+
+To run it, start Splunk with your own password, then add the logs folder:
+
+```
+sudo SPLUNK_PASSWORD='pick-your-own' docker compose --profile splunk up -d
+sudo docker exec -u splunk <splunk container> /opt/splunk/bin/splunk add monitor /logs -index main -sourcetype generic_single_line -auth admin:pick-your-own
+```
+
+Splunk web is at http://localhost:8001. It needs about 4 GB of memory. On a small disk you also have to lower Splunk's free space limit with `splunk set minfreemb 500` and restart it.
+
+### Results (Dec 7, 2026)
+
+| | oversized_post | php_out_of_memory |
+|---|---|---|
+| First run | 3 | 0 |
+| After fixing the logging | 3 | 5 |
+
+The 3 uploads are the one that got through before the stopgap (status 200) and two that nginx refused after it (status 413).
+
+The first run missed the memory errors completely. The search was fine, but the PHP Docker image turns `fastcgi.logging` off, so PHP's errors never got to the nginx log that Splunk was reading. I turned it on in `php/00-baseline.ini`, made the errors again (with the PHP stopgap off for a minute, since it removes the memory limit) and the same search caught both.
 
 ## Screenshots
 
@@ -35,6 +54,8 @@ Status: the search is written and the two log signals were checked by hand in th
 ![Stopgaps applied: 413 and PHP settings](02-stopgaps.png)
 
 ![Patched on 8.3.36](03-version-after.png)
+
+![Both signals found in Splunk](04-splunk-detection.png)
 
 ## Limits
 
